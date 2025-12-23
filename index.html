@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>お弁当詰め詰めパズル・スピードお題</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #fffaf0;
+            --box-color: #ff7675;
+            --slot-color: #fff0f0;
+            --accent: #fdcb6e;
+            --score-color: #6c5ce7;
+        }
+        body {
+            font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+            background-color: var(--bg-color);
+            display: flex; flex-direction: column; align-items: center;
+            padding: 10px; margin: 0; color: #2d3436;
+        }
+        h1 { color: #d63031; font-size: 20px; margin: 5px 0; }
+        
+        #info-panel {
+            background: white; padding: 10px 15px; border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+            margin-bottom: 10px; width: 340px; font-size: 13px;
+        }
+        .info-item { display: flex; justify-content: space-between; font-weight: bold; }
+        #score { color: var(--score-color); font-size: 16px; }
+        
+        /* お題エリアの点滅アニメーション */
+        #mission { 
+            grid-column: span 2; color: #0984e3; border-top: 1px solid #eee; 
+            padding: 8px; text-align: center; font-size: 15px;
+            transition: all 0.3s;
+        }
+        #mission.flash { background-color: #55efc4; color: white; border-radius: 10px; transform: scale(1.05); }
+
+        .bento-outer {
+            background: var(--box-color); padding: 12px; border-radius: 25px;
+            border-bottom: 6px solid #d63031; width: fit-content;
+        }
+        #bento-box {
+            display: grid; grid-template-columns: repeat(3, 85px);
+            grid-template-rows: repeat(3, 85px); gap: 8px;
+            background: white; padding: 10px; border-radius: 15px;
+        }
+        .slot {
+            width: 85px; height: 85px; background: var(--slot-color);
+            border: 2px dashed #fab1a0; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center; font-size: 45px;
+        }
+
+        .inventory {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+            background: white; padding: 12px; border-radius: 20px;
+            border: 3px solid var(--accent); margin-top: 10px;
+        }
+        .food-item {
+            width: 60px; height: 60px; background: white; border: 1px solid #eee;
+            border-radius: 12px; cursor: grab; display: flex;
+            align-items: center; justify-content: center; font-size: 30px;
+            box-shadow: 0 3px 0 #eee;
+        }
+
+        .controls { margin: 15px 0; display: flex; gap: 8px; }
+        button.main-btn {
+            padding: 10px 20px; border: none; border-radius: 50px;
+            cursor: pointer; font-weight: bold; color: white; background: #00b894;
+        }
+
+        #msg-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); display: none;
+            justify-content: center; align-items: center; z-index: 100;
+        }
+        .msg-card {
+            background: white; padding: 25px; border-radius: 20px;
+            text-align: center; max-width: 80%; border: 5px solid var(--score-color);
+        }
+        .privacy-policy { font-size: 10px; color: #b2bec3; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <h1>🍱 お弁当パズル：お題連鎖！</h1>
+
+    <div id="info-panel">
+        <div class="info-item">スコア: <span id="score">0</span></div>
+        <div class="info-item">時間: <span id="timer">30.0</span></div>
+        <div id="mission">お題を準備中...</div>
+    </div>
+
+    <div style="margin-bottom:10px;">
+        <a href="https://px.a8.net/svt/ejp?a8mat=45FY5Z+44UE0I+25KS+6EU6P" rel="nofollow">
+        <img border="0" width="300" height="250" src="https://www29.a8.net/svt/bgt?aid=251006903250&wid=001&eno=01&mid=s00000010054001077000&mc=1"></a>
+    </div>
+
+    <div id="capture-area" style="padding:10px; background:var(--bg-color);">
+        <div class="bento-outer">
+            <div id="bento-box">
+                <script>for(let i=0;i<9;i++) document.write('<div class="slot" ondrop="drop(event)" ondragover="allowDrop(event)"></div>');</script>
+            </div>
+        </div>
+    </div>
+
+    <div class="inventory">
+        <div class="food-item" draggable="true" ondragstart="drag(event)" id="f1" data-name="おにぎり">🍙</div>
+        <div class="food-item" draggable="true" ondragstart="drag(event)" id="f2" data-name="卵焼き">🍳</div>
+        <div class="food-item" draggable="true" ondragstart="drag(event)" id="f3" data-name="タコさん">🐙</div>
+        <div class="food-item" draggable="true" ondragstart="drag(event)" id="f4" data-name="ブロッコリー">🥦</div>
+        <div class="food-item" draggable="true" ondragstart="drag(event)" id="f5" data-name="エビフライ">🍤</div>
+        <div class="food-item" draggable="true" ondragstart="drag(event)" id="f6" data-name="トマト">🍅</div>
+        <div class="food-item" draggable="true" ondragstart="drag(event)" id="f7" data-name="プリン">🍮</div>
+        <div class="food-item" draggable="true" ondragstart="drag(event)" id="f8" data-name="サラダ">🥗</div>
+    </div>
+
+    <div class="controls">
+        <button class="main-btn" style="background:#b2bec3" onclick="resetGame()">やり直し</button>
+        <button class="main-btn" onclick="saveBento()">画像保存</button>
+    </div>
+
+    <div id="msg-overlay">
+        <div class="msg-card">
+            <h2>タイムアップ！</h2>
+            <p id="total-score" style="font-size:32px; color:var(--score-color); font-weight:bold; margin:15px 0;"></p>
+            <p id="mom-message" style="font-size:14px; color:#636e72;"></p>
+            <button class="main-btn" onclick="resetGame()" style="margin-top:15px;">もう一度遊ぶ</button>
+        </div>
+    </div>
+
+    <div class="privacy-policy">
+        <p>プライバシーポリシー：本ページは広告「A8.net」を利用しています。個人情報の収集は行いません。</p>
+    </div>
+
+    <script>
+        let timeLeft = 300, timerId, isGameOver = false, score = 0;
+        let targetFood = "", targetCount = 0;
+        const foods = ["おにぎり", "卵焼き", "タコさん", "ブロッコリー", "エビフライ", "トマト", "プリン", "サラダ"];
+
+        function startTimer() {
+            clearInterval(timerId);
+            timerId = setInterval(() => {
+                if(isGameOver) return;
+                timeLeft--;
+                document.getElementById('timer').innerText = (timeLeft/10).toFixed(1);
+                if (timeLeft <= 0) finishGame();
+            }, 100);
+        }
+
+        function setNewMission() {
+            targetFood = foods[Math.floor(Math.random() * foods.length)];
+            targetCount = 1; // スピード感を出すため1個固定（必要ならランダムに）
+            const el = document.getElementById('mission');
+            el.innerText = `お題: ${targetFood}を入れて！`;
+            el.classList.add('flash');
+            setTimeout(() => el.classList.remove('flash'), 500);
+        }
+
+        function allowDrop(ev) { ev.preventDefault(); }
+        function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+
+        function drop(ev) {
+            ev.preventDefault();
+            if(isGameOver) return;
+            const id = ev.dataTransfer.getData("text");
+            const dragged = document.getElementById(id);
+            if (ev.target.className === "slot" && ev.target.innerHTML === "") {
+                const clone = dragged.cloneNode(true);
+                clone.removeAttribute("id");
+                ev.target.appendChild(clone);
+                checkMission(dragged.getAttribute('data-name'));
+            }
+        }
+
+        function checkMission(placedName) {
+            if (placedName === targetFood) {
+                // お題クリア！
+                score += 500;
+                document.getElementById('score').innerText = score;
+                
+                // すべて埋まっているか確認
+                const slots = Array.from(document.querySelectorAll('.slot'));
+                if (slots.every(s => s.innerHTML !== "")) {
+                    finishGame();
+                } else {
+                    setNewMission(); // 次のお題へ
+                }
+            } else {
+                // お題以外を置いた場合も埋まり判定だけは行う
+                score += 50;
+                document.getElementById('score').innerText = score;
+                if (Array.from(document.querySelectorAll('.slot')).every(s => s.innerHTML !== "")) {
+                    finishGame();
+                }
+            }
+        }
+
+        function finishGame() {
+            isGameOver = true;
+            clearInterval(timerId);
+            document.getElementById('total-score').innerText = `${score} 点`;
+            document.getElementById('mom-message').innerText = score > 2000 ? "「すごい！手際がプロ並みね！」" : "「美味しいお弁当をありがとう！」";
+            document.getElementById('msg-overlay').style.display = 'flex';
+        }
+
+        function resetGame() {
+            document.querySelectorAll('.slot').forEach(s => s.innerHTML = "");
+            document.getElementById('msg-overlay').style.display = 'none';
+            isGameOver = false; timeLeft = 300; score = 0;
+            document.getElementById('score').innerText = "0";
+            setNewMission(); startTimer();
+        }
+
+        async function saveBento() {
+            const canvas = await html2canvas(document.getElementById('capture-area'));
+            const link = document.createElement('a');
+            link.download = 'bento_score.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        window.onload = resetGame;
+    </script>
+</body>
+</html>
